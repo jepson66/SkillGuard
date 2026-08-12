@@ -1,16 +1,39 @@
 <div align="center">
 
-# Agent Skill Governance
+# 🛡️ SkillGuard
 
-**You installed 394 AI skills. Your agent can't see 90% of them.**
-**装了 394 个 AI 技能,90% 它根本看不见。**
+### Your AI agent sees fewer skills than you think.
+**你的 AI agent,看得见的技能比你以为的少得多。**
 
 ![cover](assets/cover.png)
 
-*A real experiment on skill/plugin bloat in Codex & Claude Code — and a reproducible, reversible fix.*
-*一次关于 Codex / Claude Code 技能臃肿的真实实测,以及一套可复现、可回滚的治理方法。*
+`Analyze · Prune · Optimize`
 
 </div>
+
+```console
+$ ./skillguard scan
+
+  394 skills detected
+
+  ⚠ Context overload — 111,751 description chars vs 8,000 budget (14x)
+  ⚠ 18 duplicated skills
+
+  Recommendation:
+    keep    16 hot skills     (high-frequency / no hard trigger)
+    archive 378 cold skills   (move out of the scanned dir, load on demand)
+```
+
+**What it does**
+
+- ✓ **Skill visibility analysis** — see what your agent actually loads
+- ✓ **Context budget calculation** — the ~2% cap that silently hides your skills
+- ✓ **Duplicate detection**
+- ✓ **Hot / Cold skill management**
+- ✓ **Agent startup optimization**
+
+> Read-only scan. Every number is measured on *your* machine — nothing is faked.
+> A real experiment on skill/plugin bloat in Codex & Claude Code, plus a reproducible, reversible fix.
 
 ---
 
@@ -50,18 +73,15 @@ The memory file was only 3 KB. It wasn't the cause. The cause was: too many skil
 ## Check your own machine (30 seconds)
 
 ```bash
-bash scripts/check-budget.sh
+git clone https://github.com/jepson66/SkillGuard.git
+cd SkillGuard
+./skillguard scan
 ```
 
-Sums every installed skill's description and compares it to the ~8,000-char cap.
+No install, no dependencies beyond `python3`. Read-only — it changes nothing.
+Want to see it run before pointing it at your machine? `./skillguard scan --path examples/sample-skills`.
 
-```
-394 skills / 111,751 description chars
-cap: 8,000 chars  ->  14.0x
-OVER BUDGET. Some skills are being hidden from the model.
-```
-
-**Any ratio > 1 means skills are being hidden.** For the full picture (per-source breakdown, duplicate versions, fat descriptions, dead symlinks) run `scripts/skill-audit.sh`.
+**Any ratio > 1 means skills are already being hidden from the model.** For the full breakdown (per-source, duplicate versions, fat descriptions, dead symlinks) run `scripts/skill-audit.sh`.
 
 ---
 
@@ -108,9 +128,11 @@ After governance: 394 → 16 hot + cold-on-demand. The catastrophic "description
 
 | Path | What |
 |---|---|
-| `scripts/check-budget.sh` | 30-second "am I over budget?" check |
+| `skillguard scan` | 30-second budget verdict: detected / overload / dupes / hot-cold recommendation |
 | `scripts/skill-audit.sh` | full audit: per-source breakdown, dupes, fat descriptions, dead links |
 | `docs/skill-governance-report.md` | the full write-up: cause → analysis → plan → execution → rollback |
+| `examples/sample-skills/` | sample skills so `scan --path` works without touching your machine |
+| `tests/test.sh` | smoke test on the samples |
 
 ---
 
