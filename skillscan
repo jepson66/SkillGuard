@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# SkillGuard — see how many skills your AI agent can actually see.
+# SkillScan — see how many skills your AI agent can actually see.
 # 看看你的 AI agent 到底看得见几个技能。
 #
-#   ./skillguard scan                 scan your installed skills, print the verdict
-#   ./skillguard scan --json          machine-readable
-#   ./skillguard scan --path DIR      scan a specific folder (e.g. examples)
-#   HOT=16 CAP=8000 ./skillguard scan override the hot target / budget cap
+#   ./skillscan scan                 scan your installed skills, print the verdict
+#   ./skillscan scan --json          machine-readable
+#   ./skillscan scan --path DIR      scan a specific folder (e.g. examples)
+#   HOT=16 CAP=8000 ./skillscan scan override the hot target / budget cap
 #
 # Read-only. Every number is measured on YOUR machine — nothing is faked.
 
 set -euo pipefail
-[ "${1:-scan}" = "scan" ] || { echo "usage: ./skillguard scan [--json] [--path DIR]"; exit 2; }
+[ "${1:-scan}" = "scan" ] || { echo "usage: ./skillscan scan [--json] [--path DIR]"; exit 2; }
 shift || true
 
 export CAP="${CAP:-8000}"   # Codex startup skill index cap (~2% of context)
@@ -65,7 +65,7 @@ if MODE == "json":
     }, ensure_ascii=False, indent=2))
 else:
     Y = "\033[33m"; Z = "\033[0m"; B = "\033[1m"
-    print(f"\nskillguard scan\n")
+    print(f"\nskillscan scan\n")
     print(f"  {B}{total} skills detected{Z}\n")
     if chars > CAP:
         print(f"  {Y}⚠ Context overload{Z} — {chars:,} description chars vs {CAP:,} budget ({ratio:.1f}x)")

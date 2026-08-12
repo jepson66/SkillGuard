@@ -2,7 +2,7 @@
 # Smoke test: run SkillGuard against the bundled sample skills and check the numbers.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OUT=$(CAP=200 HOT=2 ./skillguard scan --json --path examples/sample-skills)
+OUT=$(CAP=200 HOT=2 ./skillscan scan --json --path examples/sample-skills)
 python3 - "$OUT" <<'PY'
 import json,sys
 d=json.loads(sys.argv[1])

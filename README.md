@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🛡️ SkillGuard
+# 🔍 SkillScan
 
 ### Your AI agent sees fewer skills than you think.
 **你的 AI agent,看得见的技能比你以为的少得多。**
@@ -12,7 +12,7 @@
 </div>
 
 ```console
-$ ./skillguard scan
+$ ./skillscan scan
 
   394 skills detected
 
@@ -73,13 +73,13 @@ The memory file was only 3 KB. It wasn't the cause. The cause was: too many skil
 ## Check your own machine (30 seconds)
 
 ```bash
-git clone https://github.com/jepson66/SkillGuard.git
-cd SkillGuard
-./skillguard scan
+git clone https://github.com/jepson66/SkillScan.git
+cd SkillScan
+./skillscan scan
 ```
 
 No install, no dependencies beyond `python3`. Read-only — it changes nothing.
-Want to see it run before pointing it at your machine? `./skillguard scan --path examples/sample-skills`.
+Want to see it run before pointing it at your machine? `./skillscan scan --path examples/sample-skills`.
 
 **Any ratio > 1 means skills are already being hidden from the model.** For the full breakdown (per-source, duplicate versions, fat descriptions, dead symlinks) run `scripts/skill-audit.sh`.
 
@@ -128,7 +128,7 @@ After governance: 394 → 16 hot + cold-on-demand. The catastrophic "description
 
 | Path | What |
 |---|---|
-| `skillguard scan` | 30-second budget verdict: detected / overload / dupes / hot-cold recommendation |
+| `skillscan scan` | 30-second budget verdict: detected / overload / dupes / hot-cold recommendation |
 | `scripts/skill-audit.sh` | full audit: per-source breakdown, dupes, fat descriptions, dead links |
 | `docs/skill-governance-report.md` | the full write-up: cause → analysis → plan → execution → rollback |
 | `examples/sample-skills/` | sample skills so `scan --path` works without touching your machine |
