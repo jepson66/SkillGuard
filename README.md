@@ -2,146 +2,229 @@
 
 # Neurapt
 
-### Adaptive Capability Intelligence for AI Agents
-**让 Skill 保持冷态，在任务真正需要时唤醒正确能力。**
+**Adaptive capability intelligence for AI agents**
 
-`Diagnose · Organize · Awaken`
+Keep skills cold. Awaken the right capability when intent demands it.
+
+[简体中文](README.zh-CN.md) · English
 
 </div>
 
-```console
-$ ./neurapt scan
+## Overview
 
-  394 skills · 111,751/8,000 description chars (13.97x)
-  ⚠ startup Skill metadata exceeds budget
-  18 redundant copies · 0 dead links
+Neurapt is a dependency-free CLI and prompt-hook toolkit for managing large
+AI-agent Skill libraries. It measures startup metadata pressure, builds compact
+capability catalogs, and lets an agent progressively discover a cold Skill
+without loading every Skill description into the initial context.
 
-  Suggested topology: 16 hot + 378 cold-on-demand
-```
+> [!IMPORTANT]
+> Neurapt is currently a **governance tool (CLI + hook), not a standard Agent
+> Skill**. The repository does not install itself as a `SKILL.md` workflow.
 
-Neurapt 解决的不是“Skill 太多”，而是两个同时存在的问题：
+### The problem
 
-1. Agent 启动时装不下所有 Skill 的 `name + description + path`；
-2. 直接禁用冷 Skill 虽然省预算，却会让自然语言和 Agent 都无法发现它。
+Agent hosts commonly expose each installed Skill's `name`, `description`, and
+path at session startup. A large library can exceed the host's Skill-context
+budget, causing descriptions to be shortened or Skills to disappear from the
+model-visible list. Simply setting cold Skills to `enabled=false` reduces the
+startup cost, but also removes native discovery.
 
-Neurapt 保留原 SkillScan 的只读预算诊断，并增加经过真实 Codex 会话验证的
-**Semantic Skill Awakening（语义 Skill 唤醒）**：
+### The approach
 
 ```text
-用户请求
-  → UserPromptSubmit Hook（只注入一个导航指针）
-  → 紧凑能力域索引
-  → Agent 语义选择零或一个能力域
-  → 读取该域的候选目录
-  → 选择零或一个 Skill
-  → 完整读取目标 SKILL.md
+User request
+  -> UserPromptSubmit hook injects one navigation pointer
+  -> Agent reads a compact capability index
+  -> Agent selects zero or one capability domain semantically
+  -> Agent reads that domain's catalog
+  -> Agent selects zero or one Skill
+  -> Agent reads the selected SKILL.md in full
 ```
 
-它不是关键词分发器，也不会把全部冷 Skill 元数据再次塞回首屏。
+Neurapt calls this **Semantic Skill Awakening**. It is progressive disclosure,
+not keyword-only dispatch, and it does not put the full cold catalog back into
+the startup prompt.
 
-## 30 秒诊断
+## Features
+
+- Read-only Skill metadata budget analysis
+- Duplicate-name and dead-link detection
+- Hot/cold topology recommendations
+- Local capability-domain catalog generation
+- Natural-language discovery through a `UserPromptSubmit` hook
+- Exact `$skill-name` lookup for indexed cold Skills
+- Backup-first, idempotent setup
+- Bounded configuration edits and surgical uninstall
+- JSON output and CI-friendly budget failure mode
+- Python standard library only
+
+## Requirements
+
+- Python 3.9 or newer
+- A Unix-like shell for the `./neurapt` launcher
+- Codex with `UserPromptSubmit` hook support for automatic discovery
+- Read access to the indexed `SKILL.md` files
+
+`scan` and `catalog` can still be used when the host does not support hooks.
+
+## Quick start
 
 ```bash
 git clone https://github.com/jepson66/Neurapt.git
 cd Neurapt
+
+# Read-only: inspect the default Skill locations.
 ./neurapt scan
+
+# Read-only: build local capability catalogs.
+./neurapt catalog
+
+# Install the hook without disabling any Skill.
+./neurapt setup
+./neurapt doctor
 ```
 
-无需安装依赖，仅需 Python 3。`scan` 是只读操作。
+Default Skill roots:
+
+- `~/.agents/skills`
+- `~/.claude/skills`
+- `~/.codex/skills`
+
+Default state directory: `~/.agents/neurapt`.
+
+## Commands
+
+### Scan
 
 ```bash
-./neurapt scan --path examples/sample-skills
+./neurapt scan
 ./neurapt scan --json
+./neurapt scan --path examples/sample-skills
 ./neurapt scan --fail-over-budget
+./neurapt scan --cap 8000 --hot 16
 ```
 
-## 生成能力索引（只读）
+`scan` never changes files. The default `8,000`-character threshold is a
+conservative baseline for hosts whose context window is unknown; it is not a
+universal token limit.
+
+### Build catalogs
 
 ```bash
 ./neurapt catalog
+./neurapt catalog --path /path/to/skill-library
+./neurapt catalog --state-dir /path/to/neurapt-state
 ```
 
-默认读取 `~/.agents/skills`、`~/.claude/skills` 和 `~/.codex/skills`，输出到
-`~/.agents/neurapt`。索引只保存名称、description 和路径，不复制 `SKILL.md` 正文。
+Generated catalogs contain Skill names, descriptions, and local paths. They do
+not copy the bodies of private `SKILL.md` files.
 
-## 安装语义唤醒 Hook
+### Install the discovery hook
 
 ```bash
 ./neurapt setup
 ./neurapt doctor
 ```
 
-默认 `setup`：
+By default, `setup`:
 
-- 先备份 `~/.codex/hooks.json` 和 `~/.codex/config.toml`；
-- 生成本机能力域索引；
-- 将 Neurapt Hook **合并**进现有 Hook，不覆盖其他 Hook；
-- 不自动禁用任何 Skill。
+1. backs up existing Codex hook and configuration files;
+2. builds local capability catalogs;
+3. merges the Neurapt hook with existing hooks; and
+4. leaves every Skill's enabled state unchanged.
 
-要把扫描到的 Skill 明确设置为冷 Skill，必须同时写出两个开关：
+### Mark a reviewed directory as cold
 
 ```bash
-./neurapt setup --path ~/.agents/skill-library --apply-cold --yes
+./neurapt setup \
+  --path ~/.agents/skill-library \
+  --apply-cold \
+  --yes
 ```
 
-这会在 `config.toml` 中追加带边界标记的 `enabled=false` 条目。请先根据实际频率
-保留一组热 Skill；不要无脑冷却全部 Skill。
+This is the only mode that appends `enabled=false` entries. It requires an
+explicit `--path`, `--apply-cold`, and `--yes` together. Review the directory and
+keep frequently used Skills hot before running it.
 
-## 显式调用与自然语言发现
-
-- 自然语言：Hook 让 Agent 逐层发现能力域和冷 Skill；
-- `$skill-name`：Neurapt 对精确名称直接返回目标 `SKILL.md` 路径；
-- 无匹配：Agent 继续普通任务，不强行使用 Skill；
-- “你好”等普通负例：Hook 不注入导航上下文。
-
-所以，`enabled=false` 不再等同于“永久坟墓”，前提是 Neurapt Hook 正常、索引有效，
-并且宿主允许 Agent 读取索引中的本地路径。
-
-## 回滚
+### Uninstall
 
 ```bash
 ./neurapt uninstall
 ```
 
-只移除 Neurapt 自己的 Hook 和配置块，保留安装后用户新增的内容。每次安装还有独立
-时间戳应急备份，状态目录会保留，便于审计。
+Uninstall removes only Neurapt-owned hook and configuration blocks. Other hooks
+and configuration added before or after installation are preserved. Timestamped
+backups remain in the state directory for emergency recovery.
 
-## 验证
+## Safety model
+
+| Command | Reads Skill metadata | Writes Neurapt state | Writes host config |
+|---|:---:|:---:|:---:|
+| `scan` | Yes | No | No |
+| `catalog` | Yes | Yes | No |
+| `setup` | Yes | Yes | Hook only |
+| `setup --apply-cold --yes` | Yes | Yes | Hook and bounded cold-Skill block |
+| `doctor` | Yes | No | No |
+| `uninstall` | No | Yes | Removes Neurapt-owned entries only |
+
+Neurapt runs locally and does not upload Skill files or catalogs.
+
+## Verification
 
 ```bash
 ./tests/test.sh
 ```
 
-测试覆盖预算扫描、普通负例、专业正例、`$skill-name` 精确命中、路径解析、安装幂等、
-既有 Hook 保留、首次状态回滚和隐私扫描。
+The test suite covers:
 
-真实 Codex `0.147.0` 对照实验确认：约 130 个 Skill 全量启用时仍出现
-`Skill descriptions were shortened to fit the skills context budget`；采用热 Skill 精简、
-冷 Skill 禁用和 Neurapt 渐进发现后，警告消失，并在全新自然语言会话中自动找到并
-完整读取 `product-strategy/SKILL.md`。
+- budget and duplicate analysis;
+- ordinary-prompt negative routing;
+- specialized-prompt positive routing;
+- exact `$skill-name` lookup;
+- catalog path integrity;
+- idempotent setup;
+- preservation of existing and post-install hooks;
+- bounded uninstall; and
+- repository privacy checks.
 
-## 边界
+In a controlled Codex CLI `0.147.0` comparison, exposing roughly 130 Skills
+natively still produced the Skill-context-budget warning. A hot/cold setup with
+progressive discovery removed that warning, and a fresh natural-language session
+successfully selected and read a cold `product-strategy/SKILL.md`. Exact token or
+latency savings were not established by that experiment.
 
-- Neurapt 不替代 Agent 的语义判断；它提供有限、逐层的能力地图。
-- 宿主必须支持 `UserPromptSubmit` Hook；不支持 Hook 的 Agent 只能手动读取索引。
-- `8,000` 是上下文未知时的保守预算基线；不同宿主和版本可能变化。
-- `scan` 估算元数据压力，不声称精确等于 token 数或启动延迟。
-- 自动领域分类是启发式初稿；关键 Skill 可保留为热 Skill。
+## Limitations
 
-## 文件结构
+- Automatic awakening requires host support for `UserPromptSubmit` hooks.
+- Domain classification is heuristic and should be reviewed for critical Skills.
+- Neurapt provides a capability map; the agent still makes the semantic choice.
+- A disabled Skill is not natively discoverable. Discovery depends on a working
+  Neurapt hook, valid catalogs, and readable local paths.
+- The scanner estimates metadata pressure; it does not measure the host's exact
+  token accounting or end-to-end latency.
+- Codex is the currently tested automatic-hook host. Other agents may use the
+  generated index manually, but automatic integration is not yet verified.
 
-| 路径 | 作用 |
+## Project structure
+
+| Path | Purpose |
 |---|---|
-| `neurapt` | 统一 CLI |
-| `src/neurapt.py` | 扫描、建索引、安装、诊断和回滚 |
-| `src/prompt_hook.py` | 渐进发现与 `$skill-name` 精确入口 |
-| `scripts/skill-audit.sh` | 旧版详细只读审计，兼容保留 |
-| `docs/implementation-brief.md` | 实现边界和验收合同 |
-| `docs/skill-governance-report.md` | 原始问题调查与治理记录 |
-| `tests/test.sh` | 可重复的正反、幂等和回滚测试 |
+| `neurapt` | Unified command-line launcher |
+| `src/neurapt.py` | Scan, catalog, setup, doctor, and uninstall logic |
+| `src/prompt_hook.py` | Progressive discovery and exact-name entry point |
+| `scripts/skill-audit.sh` | Compatibility-preserved detailed read-only audit |
+| `docs/implementation-brief.md` | Implementation boundaries and acceptance contract |
+| `docs/skill-governance-report.md` | Original investigation and governance record |
+| `examples/sample-skills/` | Safe sample library for local testing |
+| `tests/test.sh` | Reproducible positive, negative, and rollback tests |
 
----
+## Contributing
 
-**Neurapt — Keep skills cold. Awaken the right capability when intent demands it.**
+Issues and pull requests are welcome. Please include a reproducible fixture or
+test when changing discovery, configuration, or rollback behavior. Never attach
+private Skill libraries, prompts, credentials, or generated catalogs containing
+sensitive local paths.
 
-MIT licensed.
+## License
+
+[MIT](LICENSE) © 2026 jepson jiang

@@ -57,7 +57,7 @@ if grep -q '^# >>> neurapt cold skills >>>$' "$TMP/home/.codex/config.toml"; the
 grep -q 'model = "keep-me"' "$TMP/home/.codex/config.toml"
 
 PRIVACY_PATTERN='/Users/'"jiangpusheng"'|BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|ghp_[A-Za-z0-9]+'
-if rg -n "$PRIVACY_PATTERN" README.md docs src neurapt; then
+if rg -n "$PRIVACY_PATTERN" --glob 'README*.md' README.md README.zh-CN.md docs src neurapt; then
   echo 'privacy check failed' >&2
   exit 1
 fi
