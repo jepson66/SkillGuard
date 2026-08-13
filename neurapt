@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Neurapt — adaptive capability intelligence for AI agents.
+set -euo pipefail
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+CMD="${1:-help}"
+shift || true
+
+case "$CMD" in
+  scan) exec python3 "$ROOT/src/neurapt.py" scan "$@" ;;
+  catalog) exec python3 "$ROOT/src/neurapt.py" catalog "$@" ;;
+  setup) exec python3 "$ROOT/src/neurapt.py" setup "$@" ;;
+  doctor) exec python3 "$ROOT/src/neurapt.py" doctor "$@" ;;
+  uninstall) exec python3 "$ROOT/src/neurapt.py" uninstall "$@" ;;
+  help|-h|--help)
+    cat <<'EOF'
+Neurapt — keep skills cold; awaken the right capability when intent demands it.
+
+Usage:
+  ./neurapt scan [--json] [--path DIR ...] [--cap 8000] [--hot 16]
+  ./neurapt catalog [--path DIR ...] [--state-dir DIR]
+  ./neurapt setup [--path DIR ...] [--state-dir DIR] [--apply-cold --yes]
+  ./neurapt doctor [--state-dir DIR]
+  ./neurapt uninstall [--state-dir DIR]
+
+`scan` and `catalog` are read-only. `setup` backs up every file before changing
+it. Cold disabling requires both --apply-cold and --yes.
+EOF
+    ;;
+  *) echo "unknown command: $CMD" >&2; exit 2 ;;
+esac

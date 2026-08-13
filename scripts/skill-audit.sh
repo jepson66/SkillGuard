@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skill-audit.sh — 检测"全局 Skill 过多导致的发现与上下文开销"
+# Neurapt detailed audit — 检测"全局 Skill 过多导致的发现与上下文开销"
 # 只读、不改任何文件。扫全部来源 → 量化索引占用 → 标出治理靶心。
 #
 # 用法:
